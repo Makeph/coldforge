@@ -20,3 +20,11 @@ def test_email_pattern_and_candidates():
     person = Person("Élodie", "Le Brun", "Directrice", "https://x.fr/equipe")
     pattern = guess_email_pattern(["alice.martin@x.fr"], "x.fr")
     assert candidates(person, pattern) == ["elodie.lebrun@x.fr"]
+
+
+def test_lowercase_words_after_a_title_are_not_a_name():
+    from coldforge.people import extract_people
+
+    html = "<p>Directeur de la publication : Jeanne Martin</p><p>Directeur de la publication</p>"
+    people = extract_people(html, "https://x.test/mentions-legales")
+    assert [p.name for p in people] == ["Jeanne Martin"]
