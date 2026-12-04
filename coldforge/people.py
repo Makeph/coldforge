@@ -72,15 +72,16 @@ def extract_people(html: str, source_url: str) -> list[Person]:
     # cannot be greedily joined to the next person's name.
     text = re.sub(r"<[^>]+>", " | ", unescape(html))
     text = re.sub(r"\s+", " ", text).strip()
-    title_re = "|".join(re.escape(word) for word in sorted(TITLE_WORDS, key=len, reverse=True))
+    words = sorted(TITLE_WORDS, key=len, reverse=True)
+    title_re = "(?i:" + "|".join(re.escape(w) for w in words) + ")"
     patterns = (
         rf"{_NAME}\s*[,–—|:-]+\s*({title_re})\b",
         rf"\b({title_re})\s*[:–—|-]+\s*{_NAME}",
-        rf"\b({title_re})\s+(?:de\s+(?:la\s+)?société\s+)?{_NAME}",
+        rf"\b({title_re})\s+(?i:(?:de\s+(?:la\s+)?société\s+|de\s+la\s+publication\s*:?\s*)?){_NAME}",
     )
     found: list[Person] = []
     for index, pattern in enumerate(patterns):
-        for match in re.finditer(pattern, text, re.IGNORECASE):
+        for match in re.finditer(pattern, text):
             if index == 0:
                 full_name, title = match.group(1), match.group(2)
             else:
