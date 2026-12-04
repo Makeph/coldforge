@@ -1092,12 +1092,16 @@ def discover_cmd(
 
         def fetch_json(url: str):
             response = requests.get(
-                url, headers={"User-Agent": "coldforge/0.1 (company discovery)"}, timeout=30
+                url, headers={"User-Agent": "coldforge/0.1 (company discovery)"}, timeout=60
             )
             response.raise_for_status()
             return response.json()
 
-        companies = discover_osm(category, city, fetch_json=fetch_json)
+        try:
+            companies = discover_osm(category, city, fetch_json=fetch_json)
+        except (requests.RequestException, ValueError) as exc:
+            _err(f"OpenStreetMap lookup failed ({type(exc).__name__}): nothing stored. "
+                 "Try again later or narrow the city/category.")
     elif source == "csv" and csv_path:
         companies = discover_csv(csv_path)
     else:
