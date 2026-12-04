@@ -21,3 +21,19 @@ def test_discover_csv(tmp_path):
         writer.writeheader()
         writer.writerow({"name": "A", "website": "a.fr", "city": "Paris", "category": "x", "phone": "2"})
     assert discover_csv(path)[0].domain == "a.fr"
+
+
+def test_cli_discover_reports_network_failure_without_traceback(monkeypatch, tmp_path):
+    import requests
+    from typer.testing import CliRunner
+
+    from coldforge.cli import app
+
+    def boom(*_a, **_k):
+        raise requests.ReadTimeout("slow")
+
+    monkeypatch.setattr(requests, "get", boom)
+    monkeypatch.setenv("COLDFORGE_HOME", str(tmp_path))
+    result = CliRunner().invoke(app, ["discover", "--category", "plumber", "--city", "Lyon"])
+    assert result.exit_code != 0
+    assert "failed" in result.output and "Traceback" not in result.output
